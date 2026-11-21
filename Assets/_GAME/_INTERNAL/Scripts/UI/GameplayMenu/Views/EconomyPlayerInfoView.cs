@@ -9,7 +9,6 @@ using R3;
 using TMPro;
 
 using UI.GameplayMenu.Animations;
-
 using UI.GameplayMenu.ViewModels;
 
 using UnityEngine;
@@ -59,7 +58,11 @@ namespace UI.GameplayMenu.Views
             _viewModel = viewModel as EconomyPlayerInfoViewModel;
 
             if (_temporaryBonus != null)
+            {
                 _temporaryBonus.SetStartTime(_viewModel.InitialTemporaryBonusDurationInSeconds);
+                _viewModel.TemporaryBonusStateChanged.Subscribe(HandleChangedTemporaryBonusState).AddTo(_disposables);
+                _viewModel.TemporartyBonusTimerChanged.Subscribe(UpdateTemporaryBonusTimer).AddTo(_disposables);
+            }
 
             _viewModel.CoinsChanged.Subscribe(UpdateCoinsCount).AddTo(_disposables);
             _viewModel.GemsChanged.Subscribe(UpdateGemsCount).AddTo(_disposables);
@@ -69,8 +72,10 @@ namespace UI.GameplayMenu.Views
             _viewModel.CoinsPerClickChanged.Subscribe(UpdateCoinsPerClick).AddTo(_disposables);
             _viewModel.PassiveIncomeChanged.Subscribe(UpdateCurrentPassiveIncome).AddTo(_disposables);
 
-            _viewModel.TemporaryBonusStateChanged.Subscribe(HandleChangedTemporaryBonusState).AddTo(_disposables);
-            _viewModel.TemporartyBonusTimerChanged.Subscribe(UpdateTemporaryBonusTimer).AddTo(_disposables);
+            _displayedCoinsCount = (int)_viewModel.RequestCurrentCoinsCount();
+            _displayedGemsCount = (int)_viewModel.RequestCurrentGemsCount();
+            _displayedCoinsPerClick = (int)_viewModel.RequestCurrentCoinsPerClick();
+            _displayedPassiveIncome = (int)_viewModel.RequestCurrentCoinsPerSecond();
         }
 
         public void BindAnimationService(ClickAnimationsService animationService) => _animationsService = animationService;
@@ -99,6 +104,9 @@ namespace UI.GameplayMenu.Views
 
         private void UpdateCoinsPerClick(float amount)
         {
+            if(_currentCoinsPerClick == null)
+                return;
+
             int oldAmount = _displayedCoinsPerClick;
             _displayedCoinsPerClick = Mathf.RoundToInt(amount);
 
@@ -112,6 +120,9 @@ namespace UI.GameplayMenu.Views
 
         private void UpdateCurrentPassiveIncome(float amount)
         {
+            if(_currentPassiveIncome == null)
+                return;
+
             int oldAmount = _displayedPassiveIncome;
             _displayedPassiveIncome = Mathf.RoundToInt(amount);
 

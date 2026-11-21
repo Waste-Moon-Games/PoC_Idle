@@ -43,7 +43,7 @@ namespace UI.GameplayMenu.Views
         private void HandleChangedLevel(int level) => _currentLevelText.text = $"{level}";
         private void HandleExpChanges(int currentExp, int expToLevelUp)
         {
-            float progress = (float)currentExp / (float)expToLevelUp;
+            float progress = currentExp <= 0 ? 0f : (float)currentExp / (float)expToLevelUp;
 
             _expProgressBar.DOFillAmount(progress, _expChangeAnimationDuration).SetEase(Ease.OutQuad);
 
@@ -53,7 +53,9 @@ namespace UI.GameplayMenu.Views
             DOVirtual.Float(oldExp, _displayedExp, _expChangeAnimationDuration, value =>
             {
                 _expText.text = $"{Mathf.RoundToInt(value)}/{expToLevelUp}";
-            }).SetEase(Ease.OutQuad);
+            })
+            .SetEase(Ease.OutQuad)
+            .SetLink(gameObject);
         }
     }
 }

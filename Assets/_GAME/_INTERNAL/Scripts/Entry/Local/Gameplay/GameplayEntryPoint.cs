@@ -49,7 +49,7 @@ namespace Entry.Local.Gameplay
             string path = _resourcePathsConfig.GetPathByKeyWord(GameplayResourcePathKeys.NavigationButtonsViewKey);
             _loader.BindResourcePathsConfig(_resourcePathsConfig);
 
-            NavigationButtonsView view = await _loader.LoadViewEntity<NavigationButtonsView>(path);
+            NavigationButtonsView view = await _loader.AsyncLoadViewEntity<NavigationButtonsView>(path);
 
             NavigationButtonsModel model = await CreateScene(container);
 
@@ -58,7 +58,7 @@ namespace Entry.Local.Gameplay
             viewModel.BindModel(model);
             view.BindViewModel(viewModel);
 
-            return model.Actions.Where(action => action == MainMenuEvents.ShopClicked);
+            return model.Actions;
         }
 
         private async UniTask<NavigationButtonsModel> CreateScene(DIContainer container)
@@ -66,7 +66,7 @@ namespace Entry.Local.Gameplay
             _container = container;
 
             string path = _resourcePathsConfig.GetPathByKeyWord(GameplayResourcePathKeys.UIRootTopBlockViewKey);
-            UIRootTopBlockView topRootView = await _loader.LoadViewEntity<UIRootTopBlockView>(path);
+            UIRootTopBlockView topRootView = await _loader.AsyncLoadViewEntity<UIRootTopBlockView>(path);
             
             var gameWorldState = container.Resolve<GameWorldState>();
 
@@ -202,7 +202,7 @@ namespace Entry.Local.Gameplay
             viewModel.BindModel(model);
 
             string path = _resourcePathsConfig.GetPathByKeyWord(GameplayResourcePathKeys.RewardsViewHolderKey);
-            RewardsSystemView view = await _loader.LoadViewEntity<RewardsSystemView>(path);
+            RewardsSystemView view = await _loader.AsyncLoadViewEntity<RewardsSystemView>(path);
             view.BindViewModel(viewModel);
             view.transform.SetAsLastSibling();
 
@@ -224,7 +224,7 @@ namespace Entry.Local.Gameplay
             viewModel.BindModel(model);
 
             string path = _resourcePathsConfig.GetPathByKeyWord(GameplayResourcePathKeys.RewardedBonusesViewHolderKey);
-            PlayerRewardedBonusesView view = await _loader.LoadViewEntity<PlayerRewardedBonusesView>(path);
+            PlayerRewardedBonusesView view = await _loader.AsyncLoadViewEntity<PlayerRewardedBonusesView>(path);
             view.BindViewModel(viewModel);
 
             _mainGameView.AttachView(view.gameObject);

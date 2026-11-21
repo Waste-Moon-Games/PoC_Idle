@@ -1,5 +1,6 @@
 ﻿using Core.Consts;
 using Core.Consts.Enums;
+using Core.Entry.Local.WheelOfLuck;
 using Cysharp.Threading.Tasks;
 using Entry.Local.Gameplay;
 using Entry.Local.Shop;
@@ -7,9 +8,9 @@ using Entry.Local.Shop;
 using R3;
 
 using System;
-
+using System.Threading.Tasks;
 using UI.GameplayMenu.Models;
-
+using UnityEngine;
 using Utils.DI;
 using Utils.SceneLoader;
 
@@ -67,7 +68,7 @@ namespace Entry.Global
                     CreateGameScene().Forget();
                     break;
                 case SceneNames.WHEEL_OF_LUCK:
-                    CreateWheelOfLuckScene();
+                    CreateWheelOfLuckScene().Forget();
                     break;
                 case SceneNames.SHOP:
                     CreateShopScene();
@@ -90,14 +91,32 @@ namespace Entry.Global
                         case MainMenuEvents.ShopClicked:
                             LoadScene(SceneNames.SHOP);
                             break;
+                        case MainMenuEvents.WheelOfLuckClicked:
+                            LoadScene(SceneNames.WHEEL_OF_LUCK);
+                            break;
                     }
                 })
                 .AddTo(_disposables);
         }
 
-        private void CreateWheelOfLuckScene()
+        private async UniTask CreateWheelOfLuckScene()
         {
             var container = _cachedContainer = new(_rootContainer);
+            var entryPoint = Object.FindAnyObjectByType<WheelOfLuckEntryPoint>();
+
+            var actions = entryPoint.Run(container);
+
+            actions
+                .Subscribe(action =>
+                {
+                    switch (action)
+                    {
+                        case WheelOfLuckEvents.Exit:
+                            LoadScene(SceneNames.GAME);
+                            break;
+                    }
+                })
+                .AddTo(_disposables);
         }
 
         private void CreateShopScene()

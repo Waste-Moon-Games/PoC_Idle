@@ -1,3 +1,3 @@
-﻿Build path: D:/Unity/Projects/Poc Idle/Clicker_PoC-Idle_2.1.3R.apk
-Build number: 101
+﻿Build path: D:/Unity/Projects/Poc Idle/Clicker_PoC-Idle_2.1.4R.apk
+Build number: 103
 PluginYG version: 2.0092

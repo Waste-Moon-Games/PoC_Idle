@@ -2,6 +2,6 @@ namespace Core.Consts.Enums
 {
     public enum WheelOfLuckEvents
     {
-        Exit
+        Spin, Watch_And_Claim, Exit
     }
 }

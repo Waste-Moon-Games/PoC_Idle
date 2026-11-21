@@ -29,6 +29,11 @@ namespace UI.GameplayMenu.ViewModels
             _model = model as EconomyPlayerInfoModel;
         }
 
+        public float RequestCurrentCoinsCount() => _model.RequestCurrentCoinsCount();
+        public float RequestCurrentGemsCount() => _model.RequestCurrentGemsCount();
+        public float RequestCurrentCoinsPerClick() => _model.RequestCurrentCoinsPerClick();
+        public float RequestCurrentCoinsPerSecond() => _model.RequestCurrentCoinsPerSecond();
+
         public void Dispose()
         {
             _model.Dispose();

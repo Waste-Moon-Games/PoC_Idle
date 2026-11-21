@@ -25,11 +25,16 @@ namespace UI.GameplayMenu.Models
         public float InitialTemporaryBonusDurationInSeconds => _rewardedBonusesService.InitialTemporaryBonusDurationInSeconds;
         #endregion
 
-        public void BindModel(PlayerEconomyService model, PlayerRewardedBonusesService playerRewardBonusesService)
+        public void BindModel(PlayerEconomyService model, PlayerRewardedBonusesService playerRewardBonusesService = null)
         {
             _economyModel = model;
             _rewardedBonusesService = playerRewardBonusesService;
         }
+
+        public float RequestCurrentCoinsCount() => _economyModel.CoinsWallet.Amount;
+        public float RequestCurrentGemsCount() => _economyModel.GemsWallet.Amount;
+        public float RequestCurrentCoinsPerClick() => _economyModel.PlayerClickAmount;
+        public float RequestCurrentCoinsPerSecond() => _economyModel.PassiveIncomeAmount;
         
         public void Dispose() => _disposables.Dispose();
     }

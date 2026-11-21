@@ -16,3 +16,9 @@ MonoBehaviour:
   <Paths>k__BackingField:
   - key: wheel_of_luck_view_container
     value: UI/WheelOfLuckMenu/Blocks/WheelOfLuckContainer
+  - key: ui_wheel_of_luck_root
+    value: UI/WheelOfLuckMenu/Blocks/UIWheelOfLuckRootView
+  - key: navigation_buttons_view
+    value: UI/WheelOfLuckMenu/Blocks/ActionButtonsContainer
+  - key: economy_player_view
+    value: UI/WheelOfLuckMenu/Blocks/EconomyPlayerInfo
