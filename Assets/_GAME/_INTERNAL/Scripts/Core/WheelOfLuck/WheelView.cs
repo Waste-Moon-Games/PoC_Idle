@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DG.Tweening;
 using TMPro;
 using UI.Common.Components;
@@ -16,22 +17,36 @@ namespace Core.WheelOfLuck
         [SerializeField] private List<RewardView> _rewardViews = new();
 
         [Header("Text")]
-        [SerializeField] private TextMeshProUGUI _cooldownText;
-        [SerializeField] private TextMeshProUGUI _spinsCountText;
+        [SerializeField] private TextMeshProUGUI _cooldownLabel;
+        [SerializeField] private TextMeshProUGUI _spinsCountLabel;
 
         [Header("Buttons")]
         [SerializeField] private ActionButton _startSpinButton;
+        [SerializeField] private ActionButton _watchAdButton;
 
         private Vector2 _originalScale;
 
         private Tween _spinTween;
         private Tween _pulseTween;
+
+        private Tween _switchSpinButtonTween;
+        private Tween _switchWatchAdButtonTween;
+
         private Action _spinButtonHandler;
+        private Action _watchAdButtonHandler;
 
         public IReadOnlyList<RewardView> RewardViews => _rewardViews;
-        public event Action OnSpinClicked;
 
-        public void Enter()
+        public event Action OnSpinClicked;
+        public event Action OnWatchAdClicked;
+
+        public void AttachButtons(ActionButton spinButton, ActionButton watchAdButton)
+        {
+            _startSpinButton = spinButton;
+            _watchAdButton = watchAdButton;
+        }
+
+        public void Enter(float coinsRewardAmount, float gemsRewardAmount)
         {
             if (_startSpinButton != null)
             {
@@ -40,6 +55,18 @@ namespace Core.WheelOfLuck
             }
 
             _originalScale = _wheelTransform.localScale;
+
+            var coinsReward = _rewardViews.FirstOrDefault(r => r.Reward.Type == WheelReward.RewardType.Coins);
+            var gemsReward = _rewardViews.FirstOrDefault(r => r.Reward.Type == WheelReward.RewardType.Gems);
+
+            if(coinsReward != null)
+                coinsReward.Reward.Amount = coinsRewardAmount;
+
+            if(gemsReward != null)
+                gemsReward.Reward.Amount = gemsRewardAmount;
+
+            foreach(var reward in _rewardViews)
+                reward.Initialize();
         }
 
         private void OnDestroy()
@@ -47,38 +74,96 @@ namespace Core.WheelOfLuck
             _spinTween?.Kill();
             _pulseTween?.Kill();
 
+            Debug.Log("[Wheel View] Destroyed");
+
             if (_startSpinButton != null)
                 _startSpinButton.OnButtonClick -= _spinButtonHandler;
         }
 
-        public void SetSpinInteractable(bool interactable)
+        public void SetSpinInteractable(bool interactable, bool useSwitch = false)
         {
             if (_startSpinButton == null)
                 return;
 
-            _startSpinButton.Interactable = interactable;
-            if(interactable && _cooldownText != null)
-                _cooldownText.gameObject.SetActive(false);
+            if (!_startSpinButton.gameObject.activeSelf)
+            {
+                _startSpinButton.transform.localScale = Vector2.zero;
+                _startSpinButton.gameObject.SetActive(true);
+            }
 
-            if (!interactable)
-                _startSpinButton.Animations.StopObjectPulsing();
+            _startSpinButton.Interactable = interactable;
+
+            if(useSwitch)
+                AnimateButtonSwitch(ref _switchSpinButtonTween, _startSpinButton, interactable);
+            
+            if(interactable)
+                _cooldownLabel.gameObject.SetActive(false);
+        }
+
+        public void SetWatchAdInteractable(bool interactable, bool useSwitch = false)
+        {
+            if(_watchAdButton == null)
+                return;
+
+            if (!_watchAdButton.gameObject.activeSelf)
+            {
+                _watchAdButton.transform.localScale = Vector2.zero;
+                _watchAdButton.gameObject.SetActive(true);
+            }
+
+            _watchAdButton.Interactable = interactable;
+
+            if(useSwitch)
+                AnimateButtonSwitch(ref _switchWatchAdButtonTween, _watchAdButton, interactable);
+        }
+
+        private void AnimateButtonSwitch(ref Tween switchTween, ActionButton button, bool shouldBeVisible)
+        {
+            const float animDuration = 0.175f;
+
+            switchTween?.Kill();
+            switchTween = null;
+
+            if (shouldBeVisible && !button.gameObject.activeSelf)
+            {
+                button.transform.localScale = Vector3.zero;
+                button.gameObject.SetActive(true);
+            }
+
+            if(!shouldBeVisible && !button.gameObject.activeSelf)
+                return;
+
+            Vector3 targetScale = shouldBeVisible ? Vector3.one : Vector3.zero;
+
+            switchTween = button.transform
+                .DOScale(targetScale, animDuration)
+                .SetEase(Ease.InOutSine)
+                .OnComplete(() =>
+                {
+                    if (shouldBeVisible)
+                        button.Animations.StartObjectPulsing();
+                    else
+                        button.Animations.KillAnimations();
+
+                    button.gameObject.SetActive(shouldBeVisible);
+                });
         }
 
         public void SetFreeSpins(int amount)
         {
-            if (_spinsCountText != null)
-                _spinsCountText.text = $"{amount}";
+            if (_spinsCountLabel != null)
+                _spinsCountLabel.text = $"{amount}";
         }
 
         public void SetCooldown(TimeSpan remaining)
         {
-            if (_cooldownText == null)
+            if (_cooldownLabel == null)
                 return;
 
-            if(!_cooldownText.gameObject.activeSelf && remaining.Hours > 0f)
-                _cooldownText.gameObject.SetActive(true);
+            if(!_cooldownLabel.gameObject.activeSelf && remaining.Hours > 0f)
+                _cooldownLabel.gameObject.SetActive(true);
 
-            _cooldownText.text = FormatTimeSpan(remaining);
+            _cooldownLabel.text = FormatTimeSpan(remaining);
         }
 
         public void SetPulse(bool enabled)

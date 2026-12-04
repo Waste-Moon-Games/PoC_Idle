@@ -431,6 +431,16 @@
       },
       "hash": "3c536f6a20c2f03c539887be4e209a138c3979a5"
     },
+    "io.appmetrica.analytics.push": {
+      "version": "https://github.com/appmetrica/push-unity-plugin.git#v2.0.0",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.google.external-dependency-manager": "1.2.177",
+        "io.appmetrica.analytics": "6.1.0"
+      },
+      "hash": "1038a15ecf5456e48979f8f55c2e81786b17b3a6"
+    },
     "com.unity.modules.accessibility": {
       "version": "1.0.0",
       "depth": 0,

@@ -14,14 +14,14 @@ namespace Core.AdsSystem
             _interstitialAdShowChance = interstitialAdShowChance;
         }
 
-        public void ShowRewarded(RewardedAdType type, Action onCompeted = null) => _currentStrategy.ShowRewarded(type, onCompeted);
+        public void ShowRewarded(AdType type, Action onRewardCallback = null, Action onDismissedCallback = null) => _currentStrategy.ShowRewardedAd(type, onRewardCallback, onDismissedCallback);
 
-        public void ShowInterstitial()
+        public void ShowInterstitial(AdType type)
         {
             float randRoll = Random.Range(0f, 1f);
 
             if(randRoll < _interstitialAdShowChance)
-                _currentStrategy.ShowInterstitial();
+                _currentStrategy.ShowInterstitialAd(type);
         }
     }
 }

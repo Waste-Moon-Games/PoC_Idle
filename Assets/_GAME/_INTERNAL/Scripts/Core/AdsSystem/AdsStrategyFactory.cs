@@ -21,7 +21,7 @@ namespace Core.AdsSystem
 #if UNITY_ANDROID
         public static IAdsStrategy CreateStrategy(RewardAdsConfig config)
         {
-            return new MobileAdsProvider(config.PlacementsDict);
+            return new MobileAdsProvider(config.PlacementsDict, config.InterstitialAdShowChance);
         }
 #endif
     }

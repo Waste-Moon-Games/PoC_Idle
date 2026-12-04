@@ -50,7 +50,7 @@ namespace Core.GlobalGameState.Services
 
         public void ReceiveDoubleOfflineIncome()
         {
-            _adsContext.ShowRewarded(RewardedAdType.Income_Boost, () =>
+            _adsContext.ShowRewarded(AdType.Double_Offline_Income, () =>
             {
                 ReceiveOfflineIncome(2f);
                 _offlineIncomeReceived = true;

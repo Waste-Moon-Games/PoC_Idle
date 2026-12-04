@@ -23,6 +23,7 @@ using UnityEngine;
 using Utils.DI;
 using UI.GameplayMenu.ViewModels;
 using UI.GameplayMenu.Views;
+using Core.WheelOfLuck;
 
 namespace Core.Entry.Local.WheelOfLuck
 {
@@ -31,6 +32,8 @@ namespace Core.Entry.Local.WheelOfLuck
         [SerializeField] private GameResourcePathsConfig _resourceConfig;
 
         private UIWheelOfLuckRoot _uiRoot;
+        private WheelSceneController _sceneController;
+        private WheelOfLuckContainerView _containerView;
 
         private readonly IUniversalResourceLoader _loader = new WheelOfLuckResourceLoader();
 
@@ -39,22 +42,30 @@ namespace Core.Entry.Local.WheelOfLuck
             string path = _resourceConfig.GetPathByKeyWord(WheelOfLuckResourcePathKeys.UIWheelOfLuckRoot);
             _uiRoot = _loader.LoadViewEntity<UIWheelOfLuckRoot>(path);
 
-            container.Resolve<AdsSystemContext>().ShowInterstitial();
+            container.Resolve<AdsSystemContext>().ShowInterstitial(AdType.Transition_Interstitial);
 
             CreateScene(container, out NavigationButtonsModel navigationButtonsModel);
 
             return navigationButtonsModel.Actions.Where(action => action == WheelOfLuckEvents.Exit);
         }
 
+        private void OnDestroy()
+        {
+            _sceneController.Exit();
+        }
+
         private void CreateScene(in DIContainer container, out NavigationButtonsModel navigationButtonsModel)
         {
             var playerState = container.Resolve<GameWorldState>().PlayerState;
+            var adsSystemContext = container.Resolve<AdsSystemContext>();
 
             navigationButtonsModel = new();
 
             CreateWheelOfLuckBlock();
             CreateNavigationBlock(navigationButtonsModel);
             CreateEconomyPlayerBlock(playerState.EconomyService);
+
+            _sceneController.Enter(playerState.EconomyService, adsSystemContext);
         }
 
         private void CreateEconomyPlayerBlock(PlayerEconomyService economyService)
@@ -84,6 +95,8 @@ namespace Core.Entry.Local.WheelOfLuck
             view.BindViewModel(viewModel);
 
             _uiRoot.AttachView(view.gameObject);
+
+            _containerView.AttachButtons(view.SpinButton, view.WatchAdButton);
         }
 
         private void CreateWheelOfLuckBlock()
@@ -93,8 +106,11 @@ namespace Core.Entry.Local.WheelOfLuck
             WheelOfLuckContainerViewModel viewModel = new();
             viewModel.BindModel(model);
 
-            string path = _resourceConfig.GetPathByKeyWord(WheelOfLuckResourcePathKeys.WheelOfLuckViewContainerKey);
-            WheelOfLuckContainerView view = _loader.LoadViewEntity<WheelOfLuckContainerView>(path);
+            string sceneControllerPath = _resourceConfig.GetPathByKeyWord(WheelOfLuckResourcePathKeys.WheelOfLuckSceneControllerKey);
+            _sceneController = _loader.LoadMonoEntity<WheelSceneController>(sceneControllerPath);
+
+            string viewPath = _resourceConfig.GetPathByKeyWord(WheelOfLuckResourcePathKeys.WheelOfLuckViewContainerKey);
+            WheelOfLuckContainerView view = _loader.LoadViewEntity<WheelOfLuckContainerView>(viewPath);
 
             _uiRoot.AttachView(view.gameObject);
             view.Enter();

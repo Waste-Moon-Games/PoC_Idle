@@ -1,4 +1,7 @@
 using Common.MVVM;
+using Core.WheelOfLuck;
+using SO.AnimationConfigs.WheelOfLuckMenu;
+using UI.Common.Components;
 using UI.WheelOfLuckMenu.Animations;
 using UI.WheelOfLuckMenu.ViewModels;
 using UnityEngine;
@@ -9,6 +12,13 @@ namespace UI.WheelOfLuckMenu.Views
     {
         [Header("View Components")]
         [SerializeField] private FogMovingAnimation _fogAnimation;
+        [SerializeField] private RectTransform _raysRectTransform;
+        [SerializeField] private WheelView _wheelView;
+
+        [Space(5), Header("Animation Configs")]
+        [SerializeField] private RaysAnimationConfig _raysAnimationConfig;
+
+        private WheelOfLuckRaysAnimations _raysAnimations;
 
         private WheelOfLuckContainerViewModel _viewModel;
 
@@ -21,12 +31,18 @@ namespace UI.WheelOfLuckMenu.Views
 
         public void Enter()
         {
+            _raysAnimations = new(_raysRectTransform, _raysAnimationConfig);
+
             _fogAnimation.StartAnimation();
+            _raysAnimations.StartAnimation();
         }
+
+        public void AttachButtons(ActionButton startSpinButton, ActionButton watchAdButton) => _wheelView.AttachButtons(startSpinButton, watchAdButton);
 
         public void Exit()
         {
             _fogAnimation.StopAnimation();
+            _raysAnimations.StopAnimation();
         }
     }
 }

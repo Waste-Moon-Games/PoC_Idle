@@ -6,7 +6,7 @@ namespace Core.AdsSystem
     public interface IAdsStrategy
     {
         UniTask SetupLoaders();
-        void ShowInterstitial();
-        void ShowRewarded(RewardedAdType type, Action onComplete = null);
+        void ShowInterstitialAd(AdType type, Action onComplete = null, bool useRandomFactor = false);
+        void ShowRewardedAd(AdType type, Action onRewardCallback, Action onDismissedCallback = null);
     }
 }

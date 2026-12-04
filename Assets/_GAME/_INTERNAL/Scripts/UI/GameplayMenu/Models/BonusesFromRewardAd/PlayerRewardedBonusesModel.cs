@@ -62,7 +62,7 @@ namespace UI.GameplayMenu.Models.BonusesFromRewardAd
 
         public void ShowAd()
         {
-            RewardedAdType type = _selectedBonus.Type == BonusItemType.GetCurrencyBonus ? RewardedAdType.Income_Boost : RewardedAdType.Free_Gems;
+            AdType type = _selectedBonus.Type == BonusItemType.GetCurrencyBonus ? AdType.Income_Boost : AdType.Free_Gems;
 
             _adsSystem.ShowRewarded(type, () =>
             {

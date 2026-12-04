@@ -16,6 +16,9 @@ namespace UI.WheelOfLuckMenu.Views
 
         private NavigationButtonsViewModel _viewModel;
 
+        public ActionButton SpinButton => _spinButton;
+        public ActionButton WatchAdButton => _watchAndClaimButton;
+
         private void Start()
         {
             if(_spinButton == null || _watchAndClaimButton == null || _exitButton == null)

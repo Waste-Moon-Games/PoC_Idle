@@ -3,6 +3,7 @@ using Core.Services.Analytics;
 using Cysharp.Threading.Tasks;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using YandexMobileAds;
 using YandexMobileAds.Base;
@@ -11,24 +12,35 @@ namespace Core.AdsSystem.Mobile
 {
     public class MobileAdsProvider : IAdsStrategy
     {
-        private string _requestedRewardedID = string.Empty;
+        private Dictionary<AdType, AdEntity> _placementsDict;
 
-        private readonly Dictionary<RewardedAdType, string> _placementsDict;
+        private Dictionary<AdType, RewardedAd> _rewardedAdsDict;
+        private Dictionary<AdType, Interstitial> _interstitialAdsDict;
+        private Dictionary<Interstitial, AdType> _interstitialTypeByInstanceDict;
+        private Dictionary<RewardedAd, AdType> _rewardedAdTypeByInstanceDict;
 
-        private RewardedAdLoader _rewardedLoader;
-        private RewardedAd _rewardedAd;
-        private RewardedAdType _type;
+        private HashSet<AdType> _pendingRewardedLoads;
 
-        private InterstitialAdLoader _interstitialLoader;
-        private Interstitial _interstitialAd;
+        private bool _isRewardedShowRequested;
+        private bool _isReadyToShow;
 
-        private bool _isRewardedProcessing;
+        private float _interstitialAdShowrate;
 
-        private event Action _onComplete;
+        private InterstitialAdLoader _interstitialAdLoader;
+        private RewardedAdLoader _rewardedAdLoader;
 
-        public MobileAdsProvider(Dictionary<RewardedAdType, string> placementsDict)
+        private Action _onRewardCallback;
+        private Action _onRewardDismissedCallback;
+        private Action _onInterstitialCallback;
+
+        public bool IsReadyToShow => _isReadyToShow;
+
+        public event Action<AdType> OnRewardedAvailabilityChanged;
+
+        public MobileAdsProvider(Dictionary<AdType, AdEntity> placementsDict, float interstitialAdShowChance)
         {
             _placementsDict = new();
+            _interstitialAdShowrate = interstitialAdShowChance;
 
             foreach (var kpv in placementsDict.Keys)
                 _placementsDict[kpv] = placementsDict[kpv];
@@ -38,168 +50,342 @@ namespace Core.AdsSystem.Mobile
 
         public async UniTask SetupLoaders()
         {
-            _rewardedLoader = new();
+            _rewardedAdLoader = new();
 
-            _interstitialLoader = new();
+            _interstitialAdLoader = new();
 
-            await RequestInterstitial();
-            await RequestRewarded(RewardedAdType.Double_Offline_Income);
+            _interstitialTypeByInstanceDict = new();
+            _rewardedAdTypeByInstanceDict = new();
+            _pendingRewardedLoads = new();
+
+            _rewardedAdsDict = new();
+            _interstitialAdsDict = new();
+
+            _interstitialAdLoader = new();
+            _rewardedAdLoader = new();
+
+            _isReadyToShow = false;
+
+            await AsyncLoadInterstitialAds();
+            await AsyncLoadRewardedAds();
         }
 
-        public void ShowInterstitial() => _interstitialAd?.Show();
-
-        public void ShowRewarded(RewardedAdType type, Action onComplete = null)
+        public void ShowInterstitialAd(AdType type, Action onComplete = null, bool useRandomFactor = false)
         {
-            if(_isRewardedProcessing)
-                return;
+            float randRoll = UnityEngine.Random.Range(0f, 1f);
 
-            _isRewardedProcessing = true;
-            _onComplete = onComplete;
-            _type = type;
+            _onInterstitialCallback = onComplete;
 
-            if (_rewardedAd != null)
-                _rewardedAd.Show();
-            else
-                RequestRewarded(type).Forget();
-        }
-
-        private void DestroyRewarded()
-        {
-            _rewardedAd?.Destroy();
-            _rewardedAd = null;
-        }
-
-        private void DestroyInterstitial()
-        {
-            _interstitialAd?.Destroy();
-            _interstitialAd = null;
-        }
-
-        private async UniTask RequestRewarded(RewardedAdType type)
-        {
-            string adUnitId;
-
-            if(_placementsDict.TryGetValue(type, out string placementId))
-                adUnitId = placementId;
-            else
+            if(_interstitialAdsDict.TryGetValue(type, out Interstitial interstitialAd))
             {
-                Debug.LogWarning($"[Mobile Ads Provider] Placement by type '{type}' not found!");
+                if(useRandomFactor && randRoll > _interstitialAdShowrate)
+                {
+                    interstitialAd?.Show();
+                    return;
+                }
+
+                interstitialAd?.Show();
+            }
+            else
+                AsyncLoadInterstitialAd(type).Forget();
+        }
+
+        public void ShowRewardedAd(AdType type, Action onRewardCallback, Action onDismissedCallback = null)
+        {
+            if (_isRewardedShowRequested)
+            {
+                Debug.LogWarning("[Ads] Rewarded Video is already loading. Please wait.");
                 return;
             }
 
-            _requestedRewardedID = adUnitId;
+            _onRewardCallback = onRewardCallback;
+            _onRewardDismissedCallback = onDismissedCallback;
 
-            AnalyticsService.Instance.ReportRewardedAdClick(adUnitId);
+            if(_rewardedAdsDict.TryGetValue(type, out RewardedAd rewardedAd))
+            {
+                _isRewardedShowRequested = false;
+                rewardedAd?.Show();
+            }
+            else
+            {
+                _isRewardedShowRequested = true;
+                AsyncLoadRewardedAd(type).Forget();
+            }
+        }
+
+        public bool IsRewardedAdLoaded(AdType type)
+        {
+            if(_rewardedAdsDict == null)
+                return false;
+
+            if(_rewardedAdsDict.TryGetValue(type, out RewardedAd rewardedAd))
+                return rewardedAd != null;
+
+            return false;
+        }
+
+        private async UniTask AsyncLoadInterstitialAds()
+        {
+            var placements = _placementsDict
+                .Where(x => x.Value.PlacementType == AdEntityType.Interstitial)
+                .ToArray();
+
+            foreach(var placement in placements)
+                await AsyncLoadInterstitialAd(placement.Key);
+        }
+
+        private async UniTask AsyncLoadRewardedAds()
+        {
+            var placements = _placementsDict
+                .Where(x => x.Value.PlacementType == AdEntityType.Rewarded)
+                .ToArray();
+
+            foreach(var placement in placements)
+                await AsyncLoadRewardedAd(placement.Key);
+        }
+
+        private async UniTask AsyncLoadRewardedAd(AdType type)
+        {
+            if(_rewardedAdsDict.ContainsKey(type))
+                return;
+
+            if (_pendingRewardedLoads.Contains(type))
+                return;
+            
+            if (!_placementsDict.TryGetValue(type, out AdEntity placement))
+            {
+                Debug.LogWarning($"[Ads] Placement by type {type} not found!");
+                return;
+            }
+
+            if (placement.PlacementType != AdEntityType.Rewarded)
+                return;
+
+            _pendingRewardedLoads.Add(type);
 
             try
             {
-                var loadedAd = await _rewardedLoader.LoadAd(new(adUnitId));
-                HandleRewardedAdLoaded(loadedAd);
+                var loadedAd = await _rewardedAdLoader.LoadAd(new(placement.PlacementId));
+
+                HandleRewardedLoaded(type, loadedAd);
             }
-            catch (OperationCanceledException) { }
             catch (AdLoadingException e)
             {
-                HandleRewardedFailedToLoad(e);
+                HandleRewardedFailedToLoad(type, e);
+            }
+            finally
+            {
+                _pendingRewardedLoads.Remove(type);
             }
         }
 
-        private async UniTask RequestInterstitial()
+        private async UniTask AsyncLoadInterstitialAd(AdType type)
         {
-            string adUnitId;
+            if (_interstitialAdsDict.ContainsKey(type))
+                return;
 
-            if(_placementsDict.TryGetValue(RewardedAdType.Transition_Interstitial, out string placementId))
-                adUnitId = placementId;
-            else
+            if (!_placementsDict.TryGetValue(type, out AdEntity placement))
             {
-                Debug.LogWarning($"[Mobile Ads Provider] Placement by type '{RewardedAdType.Transition_Interstitial}' not found!");
+                Debug.LogWarning($"[Ads] Placement by type {type} not found!");
                 return;
             }
 
+            if (placement.PlacementType != AdEntityType.Interstitial)
+                return;
+
             try
             {
-                var loadedAd = await _interstitialLoader.LoadAd(new(adUnitId));
-                HandleInterstitialAdLoaded(loadedAd);
+                var loadedAd = await _interstitialAdLoader.LoadAd(new(placement.PlacementId));
+
+                HandleInterstitialLoaded(type, loadedAd);
             }
-            catch (OperationCanceledException) { }
             catch (AdLoadingException e)
             {
-                HandleInterstitialFailedToLoad(e);
+                HandleInterstitialFailedToLoad(type, e);
             }
         }
 
-        private void HandleInterstitialAdLoaded(Interstitial e)
+        private void DestroyRewarded(AdType type = AdType.None)
         {
-            _interstitialAd = e;
+            if (_rewardedAdsDict == null)
+                return;
 
-            _interstitialAd.OnAdClicked += HandleInterstitialAdClicked;
-            _interstitialAd.OnAdShown += HandleInterstitialAdShown;
-            _interstitialAd.OnAdFailedToShow += HandleInterstitialAdFailedToShow;
-            _interstitialAd.OnAdDismissed += HandleInterstitialAdDismissed;
+            if(type == AdType.None)
+            {
+                foreach (var kpv in _rewardedAdsDict.Keys)
+                    _rewardedAdsDict[kpv]?.Destroy();
+
+                _rewardedAdsDict.Clear();
+                return;
+            }
+
+            if(!_rewardedAdsDict.TryGetValue(type, out RewardedAd rewardedAd))
+                return;
+
+            _rewardedAdTypeByInstanceDict?.Remove(rewardedAd);
+
+            rewardedAd?.Destroy();
+            _rewardedAdsDict.Remove(type);
         }
 
-        private void HandleInterstitialAdClicked(object sender, EventArgs e) { }
+        private void DestroyInterstitial(AdType type = AdType.None)
+        {
+            if(type == AdType.None)
+            {
+                foreach (var kpv in _interstitialAdsDict.Keys)
+                    _interstitialAdsDict[kpv]?.Destroy();
+
+                _interstitialAdsDict.Clear();
+                return;
+            }
+
+            if(!_interstitialAdsDict.TryGetValue(type, out Interstitial interstitialAd))    
+                return;
+
+            _interstitialTypeByInstanceDict.Remove(interstitialAd);
+
+            interstitialAd?.Destroy();
+            _interstitialAdsDict.Remove(type);
+        }
+
+        private void InvokeRewardDismissedCallback()
+        {
+            var callback = _onRewardDismissedCallback;
+            _onRewardDismissedCallback = null;
+            callback?.Invoke();
+        }
+
+        private void HandleRewardedLoaded(AdType type, RewardedAd loadedAd)
+        {
+            _rewardedAdsDict[type] = loadedAd;
+            _rewardedAdTypeByInstanceDict[loadedAd] = type;
+
+            var rewardedAd = _rewardedAdsDict[type];
+
+            _isReadyToShow = true;
+
+            rewardedAd.OnRewarded += HandleRewarded;
+            rewardedAd.OnAdShown += HandleRewardedAdShown;
+            rewardedAd.OnAdFailedToShow += HandleRewardedAdFailedToShow;
+            rewardedAd.OnAdDismissed += HandleRewardedAdDismissed;
+
+            OnRewardedAvailabilityChanged?.Invoke(type);
+
+            if (_isRewardedShowRequested)
+            {
+                _isRewardedShowRequested = false;
+                rewardedAd.Show();
+            }
+        }
+
+        private void HandleInterstitialLoaded(AdType type, Interstitial loadedAd)
+        {
+            _interstitialAdsDict[type] = loadedAd;
+            _interstitialTypeByInstanceDict[loadedAd] = type;
+
+            var interstitialAd = _interstitialAdsDict[type];
+
+            interstitialAd.OnAdDismissed += HandleInterstitialAdDismissed;
+            interstitialAd.OnAdFailedToShow += HandleInterstitialAdFailedToShow;
+            interstitialAd.OnAdShown += HandleInterstitialAdShown;
+            interstitialAd.OnAdImpression += HandleInterstitialAdImpression;
+        }
+
+        private void HandleInterstitialAdImpression(object sender, ImpressionData e)
+        {
+            if(sender is not Interstitial interstitial)
+                return;
+
+            if(!_interstitialTypeByInstanceDict.TryGetValue(interstitial, out AdType type))
+                return;
+
+            DestroyInterstitial(type);
+            AsyncLoadInterstitialAd(type).Forget();
+
+            _onInterstitialCallback?.Invoke();
+            _onInterstitialCallback = null;
+        }
 
         private void HandleInterstitialAdShown(object sender, EventArgs e)
         {
-            DestroyInterstitial();
-            RequestInterstitial().Forget();
+            if(sender is not Interstitial interstitial)
+                return;
+
+            if(!_interstitialTypeByInstanceDict.TryGetValue(interstitial, out AdType type))
+                return;
+
+            DestroyInterstitial(type);
+            AsyncLoadInterstitialAd(type).Forget();
+
+            _onInterstitialCallback?.Invoke();
+            _onInterstitialCallback = null;
         }
 
-        private void HandleInterstitialAdFailedToShow(object sender, EventArgs e)
+        private void HandleInterstitialAdFailedToShow(object sender, AdFailureEventArgs e)
         {
-            DestroyInterstitial();
-            RequestInterstitial().Forget();
+            if(sender is not Interstitial interstitial)
+                return;
+
+            if(!_interstitialTypeByInstanceDict.TryGetValue(interstitial, out AdType type))
+                return;
+
+            DestroyInterstitial(type);
+            AsyncLoadInterstitialAd(type).Forget();
         }
 
         private void HandleInterstitialAdDismissed(object sender, EventArgs e)
         {
-            DestroyInterstitial();
-            RequestInterstitial().Forget();
+            if(sender is not Interstitial interstitial)
+                return;
+
+            if(!_interstitialTypeByInstanceDict.TryGetValue(interstitial, out AdType type))
+                return;
+
+            DestroyInterstitial(type);
+            AsyncLoadInterstitialAd(type).Forget();
         }
 
-        private void HandleRewardedAdLoaded(RewardedAd e)
+        private void HandleInterstitialFailedToLoad(AdType type, AdLoadingException e)
         {
-            _rewardedAd = e;
-            Debug.Log($"[Mobile Ads Provider] Ad '{e.GetInfo().AdUnitId}' loaded.");
-
-            _rewardedAd.OnRewarded += HandleRewarded;
-            _rewardedAd.OnAdShown += HandleRewardedAdShown;
-            _rewardedAd.OnAdFailedToShow += HandleRewardedAdFailedToShow;
-            _rewardedAd.OnAdDismissed += HandleRewardedAdDismissed;
-
-            if(_isRewardedProcessing)
-                _rewardedAd.Show();
+            DestroyInterstitial(type);
+            AsyncLoadInterstitialAd(type).Forget();
         }
 
-        private void HandleRewardedAdDismissed(object sender, EventArgs e)
+        private void HandleRewardedFailedToLoad(AdType type, AdLoadingException e)
         {
-            _isRewardedProcessing = false;
-            DestroyRewarded();
-            RequestRewarded(_type).Forget();
+            Debug.LogWarning($"[Ads] Rewarded ad failed to load ({type}): {e.Message}");
+
+            DestroyRewarded(type);
+
+            InvokeRewardDismissedCallback();
         }
 
-        private void HandleRewardedFailedToLoad(AdLoadingException e)
+        private void HandleRewarded(object sender, EventArgs e)
         {
-            _isRewardedProcessing = false;
+            Debug.Log("[Ads] The user has finished viewing the ad");
 
-            DestroyRewarded();
-            RequestRewarded(_type).Forget();
-
-            _onComplete = null;
-        }
-
-        private void HandleInterstitialFailedToLoad(AdLoadingException e)
-        {
-            DestroyInterstitial();
-            RequestInterstitial().Forget();
+            _isReadyToShow = false;
+            _onRewardCallback?.Invoke();
+            _onRewardCallback = null;
         }
 
         private void HandleRewardedAdFailedToShow(object sender, AdFailureEventArgs e)
         {
-            _isRewardedProcessing = false;
+            Debug.LogWarning($"[Ads] Rewarded ad failed to show: {e.Message}");
 
-            DestroyRewarded();
-            RequestRewarded(_type).Forget();
+            if(sender is not RewardedAd rewardedAd)
+            {
+                InvokeRewardDismissedCallback();
+                return;
+            }
+
+            if(_rewardedAdTypeByInstanceDict.TryGetValue(rewardedAd, out AdType type))
+            {
+                DestroyRewarded(type);
+                AsyncLoadRewardedAd(type).Forget();
+            }
+
+            InvokeRewardDismissedCallback();
         }
 
         private void HandleRewardedAdShown(object sender, EventArgs e)
@@ -207,15 +393,21 @@ namespace Core.AdsSystem.Mobile
             Debug.Log($"YandexAds: ad shown {e}");
         }
 
-        private void HandleRewarded(object sender, Reward e)
+        private void HandleRewardedAdDismissed(object sender, EventArgs e)
         {
-            _isRewardedProcessing = false;
-            
-            _onComplete?.Invoke();
-            _onComplete = null;
+            if(sender is not RewardedAd rewardedAd)
+                return;
 
-            AnalyticsService.Instance.ReportRewardedAdReward(_requestedRewardedID);
-            _requestedRewardedID = string.Empty;
+            Debug.Log("[Ads] Rewarded ad is closed");
+
+            if(!_rewardedAdTypeByInstanceDict.TryGetValue(rewardedAd, out AdType type))
+                return;
+
+            DestroyRewarded(type);
+
+            AsyncLoadRewardedAd(type).Forget();
+
+            InvokeRewardDismissedCallback();
         }
     }
 }

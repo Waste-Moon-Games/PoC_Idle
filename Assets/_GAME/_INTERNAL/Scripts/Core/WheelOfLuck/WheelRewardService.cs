@@ -1,4 +1,3 @@
-using System;
 using Core.Common.Data;
 using Core.GlobalGameState.Services;
 using Core.Services.Analytics;
@@ -38,27 +37,8 @@ namespace Core.WheelOfLuck
                 case WheelReward.RewardType.XP:
                     return HandleGameResult(reward, 0f);
 
-                case WheelReward.RewardType.FreeSpin:
-                {
-                    int spins = Mathf.RoundToInt(reward.Amount) * Mathf.Max(1, bonusMultiplier);
-
-                    _state.FreeSpins += spins;
-                    _state.NextAvailableUtc = DateTimeOffset.UtcNow;
-
-                    _persistence.Save(_state);
-
-                    return HandleGameResult(reward, 0f);
-                }
-
                 case WheelReward.RewardType.Nothing:
                     return HandleGameResult(reward, 0f);
-
-                case WheelReward.RewardType.Sector:
-                    Debug.LogWarning(
-                        "[Wheel] Sector reward is not supported by the generic wheel. " +
-                        "The old Neon Wheel flow was intentionally removed.");
-
-                    return HandleGameResult(reward, 0f, false);
 
                 default:
                     Debug.LogError($"[Wheel] Unsupported reward type: {reward.Type}");

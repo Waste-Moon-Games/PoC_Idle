@@ -2,11 +2,17 @@ using Core.AdsSystem;
 using Core.GlobalGameState;
 using Core.MonoContainers;
 using Core.SaveSystemBase;
+using Core.AudioSystemCommon;
+using Core.Services.Analytics;
 
 using Cysharp.Threading.Tasks;
+
 using SO.AdsConfigs;
 using SO.AudioSystemConfigs;
+using SO.GameConfigs;
+
 using System;
+
 using UI.Common;
 
 using UnityEngine;
@@ -15,11 +21,11 @@ using Object = UnityEngine.Object;
 using Utils.DI;
 using Utils.SceneLoader;
 using Utils.CustomResourceLoader;
+
 using RuStore.Review;
-using SO.GameConfigs;
-using Core.AudioSystemCommon;
-using Core.Services.Analytics;
+
 using Io.AppMetrica;
+using Io.AppMetrica.Push;
 
 #if UNITY_WEBGL
 using YG;
@@ -91,6 +97,7 @@ namespace Entry.Global
                 {
                     FirstActivationAsUpdate = !IsFirstLaunch()
                 });
+                AppMetricaPush.Activate();
                 Debug.Log($"[GlobalAction Bootstrap] AppMetrica initialized successfully");
             }
             catch (Exception ex)

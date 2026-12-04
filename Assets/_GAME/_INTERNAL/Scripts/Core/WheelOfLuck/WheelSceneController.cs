@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using Core.AdsSystem;
 using Core.GlobalGameState.Services;
 using UnityEngine;
 
@@ -18,6 +19,8 @@ namespace Core.WheelOfLuck
         private WheelRewardSelector _rewardSelector;
         private WheelRewardService _rewardService;
 
+        private AdsSystemContext _adsSystemContext;
+
         private Coroutine _cooldownCoroutine;
 
         public event Action<WheelReward> OnSpinStarted;
@@ -27,7 +30,7 @@ namespace Core.WheelOfLuck
         public WheelConfig Config => _config;
         public int GetFreeSpins() => _state?.FreeSpins ?? 0;
 
-        public void Enter(PlayerEconomyService playerEconomyService)
+        public void Enter(PlayerEconomyService playerEconomyService, AdsSystemContext adsSystemContext)
         {
             if (_config == null)
             {
@@ -53,12 +56,17 @@ namespace Core.WheelOfLuck
                 playerEconomyService);
 
             _persistence.Load(_state, _config);
-            _view.Enter();
+
+            float coinsRewardAmount = playerEconomyService.CoinsWallet.Amount + (playerEconomyService.CoinsWallet.Amount * UnityEngine.Random.Range(0.2f, 0.9f));
+            float gemsRewardAmount = playerEconomyService.GemsWallet.Amount + (playerEconomyService.GemsWallet.Amount * UnityEngine.Random.Range(0.2f, 0.9f));
+            _view.Enter(coinsRewardAmount, gemsRewardAmount);
 
             TryAutoGrantFreeSpin();
             RefreshView();
 
             _view.OnSpinClicked += HandleSpinClicked;
+
+            _adsSystemContext = adsSystemContext;
         }
 
         public void Initialize()
@@ -76,8 +84,7 @@ namespace Core.WheelOfLuck
 
         private void OnDisable()
         {
-            if(_view != null)
-                _view.SetPulse(false);
+            _view?.SetPulse(false);
         }
 
         private void Update()
@@ -104,7 +111,13 @@ namespace Core.WheelOfLuck
 
         public bool CanSpin()
         {
+            if (_state == null || _view == null)
+                return false;
+                
             if (_state.IsSpinning)
+                return false;
+            
+            if(_state.PendingReward != null)
                 return false;
 
             if (_state.FreeSpins <= 0)
@@ -116,15 +129,13 @@ namespace Core.WheelOfLuck
             if (_view.RewardViews == null || _view.RewardViews.Count == 0)
                 return false;
 
-            if (_view.RewardViews.Count != _view.RewardViews.Count)
-            {
-                Debug.LogWarning(
-                    $"[Wheel] Reward count mismatch. Config: {_view.RewardViews.Count}, " +
-                    $"View: {_view.RewardViews.Count}.",
-                    this);
+            return true;
+        }
 
+        public bool CanWatchAd()
+        {
+            if(_state.PendingReward == null)
                 return false;
-            }
 
             return true;
         }
@@ -132,7 +143,7 @@ namespace Core.WheelOfLuck
         /// <summary>
         /// Starts a regular free spin.
         /// </summary>
-        public void PrepareAndStartSpin(Action onComplete = null)
+        public void PrepareAndStartSpin()
         {
             if (!CanSpin())
             {
@@ -158,14 +169,15 @@ namespace Core.WheelOfLuck
 
             OnSpinStarted?.Invoke(reward);
 
-            _view.SetSpinInteractable(false);
+            _view.SetSpinInteractable(false, true);
+            _view.SetWatchAdInteractable(false, true);
             _view.SetPulse(false);
 
             _view.SpinTo(
                 targetIndex,
                 _config.SpinDuration,
                 _config.MinFullRotations,
-                () => FinishSpin(onComplete));
+                () => FinishSpin());
         }
 
         /// <summary>
@@ -182,6 +194,7 @@ namespace Core.WheelOfLuck
             WheelReward reward = _state.PendingReward;
 
             _rewardService.Apply(reward, bonusMultiplier);
+            UpdateButtonStates(canSpin: CanSpin(), canWatchAd: CanWatchAd());
 
             _state.PendingReward = null;
 
@@ -189,13 +202,71 @@ namespace Core.WheelOfLuck
             OnStateChanged?.Invoke();
         }
 
+        /// <summary>
+        /// CLaims the reward selected by the latest completed spin.
+        /// </summary>
+        public void ClaimWithAd()
+        {
+            if(_state.PendingReward == null)
+            {
+                Debug.LogWarning("[Wheel] There is no pending reward to claim.");
+                return;
+            }
+
+            bool wasRewarded = false;
+            WheelReward reward = _state.PendingReward;
+
+            _adsSystemContext.ShowRewarded(
+                AdType.Claim_Wheel_Of_Luck_Pending_Reward_Rewarded,
+                onRewardCallback: () =>
+                {
+                    wasRewarded = true;
+
+                    _rewardService.Apply(reward);
+                    _state.PendingReward = null;
+                },
+                onDismissedCallback: () =>
+                {
+                    if (!wasRewarded)
+                        Debug.Log("[Wheel] Rewarded ad ended without reward. Keeping pending reward.");
+
+                    UpdateButtonStates(CanSpin(), CanWatchAd());
+                    ClaimWithoutAd();
+
+                    OnStateChanged?.Invoke();
+                });
+
+            RefreshView();
+            OnStateChanged?.Invoke();
+        }
+
         private void HandleSpinClicked()
         {
-            PrepareAndStartSpin(() => ClaimWithoutAd());
+            PrepareAndStartSpin();
             _state.FreeSpins = Mathf.Max(0, _state.FreeSpins - 1);
         }
 
-        private void FinishSpin(Action onComplete)
+        private void HandleWatchAdClicked()
+        {
+#if UNITY_EDITOR
+            FallbackClaimWithAd();
+#else
+            if (AdsService.Instance != null && CanWatchAd())
+                ClaimWithAd();
+            else
+                FallbackClaimWithAd();
+#endif
+        }
+
+        private void FallbackClaimWithAd()
+        {
+            ClaimWithoutAd();
+            UpdateButtonStates(CanSpin(), false);
+
+            Debug.Log("[Wheel] Fallback reward claim");
+        }
+
+        private void FinishSpin()
         {
             _state.IsSpinning = false;
 
@@ -208,12 +279,28 @@ namespace Core.WheelOfLuck
 
             Debug.Log($"[Wheel] Spin finished. Reward: {reward}");
 
+            RefreshView();
+
             OnSpinFinished?.Invoke(reward);
             OnStateChanged?.Invoke();
 
-            RefreshView();
+            if (reward != null && reward.Type == WheelReward.RewardType.Nothing)
+            {
+                ClaimWithoutAd();
+                UpdateButtonStates(CanSpin(), CanWatchAd());
+            }
+            else if(reward != null)
+                UpdateButtonStates(CanSpin(), CanWatchAd());
+        }
 
-            onComplete?.Invoke();
+        private void UpdateButtonStates(bool canSpin, bool canWatchAd)
+        {
+            if (_view == null || _state == null)
+                return;
+
+            _view.SetSpinInteractable(canSpin, true);
+            _view.SetWatchAdInteractable(canWatchAd, true);
+            _view.SetPulse(canSpin);
         }
 
         private bool TrySpendEnergy()
@@ -238,7 +325,7 @@ namespace Core.WheelOfLuck
             if (!IsAvailable() || _state.FreeSpins > 0)
                 return;
 
-            _state.FreeSpins = 1;
+            _state.FreeSpins = _config.InitialFreeSpins;
             _state.NextAvailableUtc = DateTimeOffset.MinValue;
 
             _persistence.Save(_state);

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "996690668273",
+    "project_id": "clicker-poc-idle",
+    "storage_bucket": "clicker-poc-idle.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:996690668273:android:ef96944e01836f57609750",
+        "android_client_info": {
+          "package_name": "com.WasteMoonGames.PoCIdle"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCOOq0QgmC6RxXynvtMtV5RLto-VfreJ64"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

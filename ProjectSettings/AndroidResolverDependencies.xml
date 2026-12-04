@@ -2,9 +2,13 @@
   <packages>
     <package>androidx.annotation:annotation:1.2.0</package>
     <package>androidx.annotation:annotation:1.7.1</package>
+    <package>com.google.android.gms:play-services-base:17.5.0</package>
+    <package>com.google.firebase:firebase-messaging:22.0.0</package>
     <package>com.yandex.android:mobileads-mediation:8.6.0.0</package>
     <package>io.appmetrica.analytics:analytics:8.0.0</package>
     <package>io.appmetrica.analytics:analytics:8.4.1</package>
+    <package>io.appmetrica.analytics:push:3.3.0</package>
+    <package>io.appmetrica.analytics:push-plugin-adapter:3.3.0</package>
     <package>ru.rustore.sdk:core:10.3.1</package>
     <package>ru.rustore.sdk:review:10.3.1</package>
   </packages>

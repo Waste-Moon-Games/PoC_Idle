@@ -10,6 +10,7 @@
   <Project Path="AppMetrica.Editor.csproj" />
   <Project Path="Assembly-CSharp-firstpass.csproj" />
   <Project Path="UniTask.TextMeshPro.csproj" />
+  <Project Path="AppMetricaPush.csproj" />
   <Project Path="AppMetricaAdRevenueAdapter.Editor.csproj" />
   <Project Path="UniTask.Editor.csproj" />
   <Project Path="UniTask.DOTween.csproj" />

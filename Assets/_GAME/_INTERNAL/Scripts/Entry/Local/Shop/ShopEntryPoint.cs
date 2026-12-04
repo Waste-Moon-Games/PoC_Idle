@@ -42,7 +42,7 @@ namespace Entry.Local.Shop
 
         public Observable<ShopEvents> Run(DIContainer container)
         {
-            container.Resolve<AdsSystemContext>().ShowInterstitial();
+            container.Resolve<AdsSystemContext>().ShowInterstitial(AdType.Transition_Interstitial);
 
             CreateScene(container, out NavigationButtonsModel navigationButtonsModel);
 

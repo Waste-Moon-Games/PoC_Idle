@@ -8,13 +8,11 @@ namespace Core.WheelOfLuck
     {
         public enum RewardType
         {
-            FreeSpin,
             Coins,
+            Gems,
+            Boost,
             Nothing,
-            Multiplier,
-            Energy,
             XP,
-            Sector
         }
 
         [Tooltip("Тип награды")]
