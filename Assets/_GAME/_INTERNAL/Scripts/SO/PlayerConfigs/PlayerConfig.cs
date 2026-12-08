@@ -18,5 +18,7 @@ namespace SO.PlayerConfigs
 
         [field: SerializeField] public bool IsDebug { get; private set; }
         [field: SerializeField] public float AutoSaveDelay { get; private set; }
+
+        public void SetDebugState(bool state) => IsDebug = state;
 	}
 }

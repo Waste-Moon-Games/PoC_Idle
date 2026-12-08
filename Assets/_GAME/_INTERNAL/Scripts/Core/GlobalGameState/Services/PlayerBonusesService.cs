@@ -116,6 +116,12 @@ namespace Core.GlobalGameState.Services
             _decreaseBonusCancellationToken = null;
         }
 
+        public void AddExperienceByOtherAction(float amount)
+        {
+            _currentExp += Mathf.RoundToInt(amount);
+            TryIncreaseLevel();
+        }
+
         public void TryIncreaseExpPerClick(float amount) => _gainedExpPerClick = Mathf.RoundToInt(_gainedExpPerClick + amount);
         public void TryIncreaseBonusPerClick(float amount) => _bonusPerClick += amount;
 

@@ -46,7 +46,7 @@ namespace Core.WheelOfLuck
             _watchAdButton = watchAdButton;
         }
 
-        public void Enter(float coinsRewardAmount, float gemsRewardAmount)
+        public void Enter(float coinsRewardAmount, float gemsRewardAmount, float expRewardAmount)
         {
             if (_startSpinButton != null)
             {
@@ -54,16 +54,26 @@ namespace Core.WheelOfLuck
                 _startSpinButton.OnButtonClick += _spinButtonHandler;
             }
 
+            if(_watchAdButton != null)
+            {
+                _watchAdButtonHandler = () => OnWatchAdClicked?.Invoke();
+                _watchAdButton.OnButtonClick += _watchAdButtonHandler;
+            }
+
             _originalScale = _wheelTransform.localScale;
 
             var coinsReward = _rewardViews.FirstOrDefault(r => r.Reward.Type == WheelReward.RewardType.Coins);
             var gemsReward = _rewardViews.FirstOrDefault(r => r.Reward.Type == WheelReward.RewardType.Gems);
+            var expReward = _rewardViews.FirstOrDefault(r => r.Reward.Type == WheelReward.RewardType.XP);
 
             if(coinsReward != null)
                 coinsReward.Reward.Amount = coinsRewardAmount;
 
             if(gemsReward != null)
                 gemsReward.Reward.Amount = gemsRewardAmount;
+
+            if(expReward != null)
+                expReward.Reward.Amount = expRewardAmount;
 
             foreach(var reward in _rewardViews)
                 reward.Initialize();
@@ -78,6 +88,9 @@ namespace Core.WheelOfLuck
 
             if (_startSpinButton != null)
                 _startSpinButton.OnButtonClick -= _spinButtonHandler;
+
+            if(_watchAdButton != null)
+                _watchAdButton.OnButtonClick -= _watchAdButtonHandler;
         }
 
         public void SetSpinInteractable(bool interactable, bool useSwitch = false)

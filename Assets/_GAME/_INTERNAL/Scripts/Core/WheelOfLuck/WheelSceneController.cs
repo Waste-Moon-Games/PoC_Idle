@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using Core.AdsSystem;
+using Core.GlobalGameState;
 using Core.GlobalGameState.Services;
 using UnityEngine;
 
@@ -30,7 +31,7 @@ namespace Core.WheelOfLuck
         public WheelConfig Config => _config;
         public int GetFreeSpins() => _state?.FreeSpins ?? 0;
 
-        public void Enter(PlayerEconomyService playerEconomyService, AdsSystemContext adsSystemContext)
+        public void Enter(PlayerState playerState, AdsSystemContext adsSystemContext)
         {
             if (_config == null)
             {
@@ -53,18 +54,26 @@ namespace Core.WheelOfLuck
                 _state,
                 _config,
                 _persistence,
-                playerEconomyService);
+                playerState);
 
             _persistence.Load(_state, _config);
+            if(playerState.IsDebug)
+                _persistence.Reset(_state, _config);
 
-            float coinsRewardAmount = playerEconomyService.CoinsWallet.Amount + (playerEconomyService.CoinsWallet.Amount * UnityEngine.Random.Range(0.2f, 0.9f));
-            float gemsRewardAmount = playerEconomyService.GemsWallet.Amount + (playerEconomyService.GemsWallet.Amount * UnityEngine.Random.Range(0.2f, 0.9f));
-            _view.Enter(coinsRewardAmount, gemsRewardAmount);
+            float coinsRewardAmount = playerState.EconomyService.CoinsWallet.Amount + (playerState.EconomyService.CoinsWallet.Amount * UnityEngine.Random.Range(0.2f, 0.9f));
+            float gemsRewardAmount = playerState.EconomyService.GemsWallet.Amount + (playerState.EconomyService.GemsWallet.Amount * UnityEngine.Random.Range(0.2f, 0.9f));
+            float expRewardAmount = playerState.BonusesService.CurrentExp + (playerState.BonusesService.ExpToLevelUp * UnityEngine.Random.Range(0.2f, 0.9f));
+
+            if(coinsRewardAmount <= 0)
+                coinsRewardAmount = UnityEngine.Random.Range(1500, 10000);
+
+            _view.Enter(coinsRewardAmount, gemsRewardAmount, expRewardAmount);
 
             TryAutoGrantFreeSpin();
             RefreshView();
 
             _view.OnSpinClicked += HandleSpinClicked;
+            _view.OnWatchAdClicked += HandleWatchAdClicked;
 
             _adsSystemContext = adsSystemContext;
         }
@@ -77,7 +86,10 @@ namespace Core.WheelOfLuck
         public void Exit()
         {
             if (_view != null)
+            {
                 _view.OnSpinClicked -= HandleSpinClicked;
+                _view.OnWatchAdClicked -= HandleWatchAdClicked;
+            }
 
             StopCooldownUpdater();
         }
@@ -183,7 +195,7 @@ namespace Core.WheelOfLuck
         /// <summary>
         /// Claims the reward selected by the latest completed spin.
         /// </summary>
-        public void ClaimWithoutAd(int bonusMultiplier = 1)
+        public void ClaimWithoutAd()
         {
             if (_state.PendingReward == null)
             {
@@ -193,7 +205,7 @@ namespace Core.WheelOfLuck
 
             WheelReward reward = _state.PendingReward;
 
-            _rewardService.Apply(reward, bonusMultiplier);
+            _rewardService.Apply(reward);
             UpdateButtonStates(canSpin: CanSpin(), canWatchAd: CanWatchAd());
 
             _state.PendingReward = null;
@@ -238,6 +250,7 @@ namespace Core.WheelOfLuck
 
             RefreshView();
             OnStateChanged?.Invoke();
+            Debug.Log($"[Wheel] Claim With Ad method invoked");
         }
 
         private void HandleSpinClicked()
@@ -250,8 +263,8 @@ namespace Core.WheelOfLuck
         {
 #if UNITY_EDITOR
             FallbackClaimWithAd();
-#else
-            if (AdsService.Instance != null && CanWatchAd())
+#elif !UNITY_EDITOR
+            if (_adsSystemContext != null && CanWatchAd())
                 ClaimWithAd();
             else
                 FallbackClaimWithAd();

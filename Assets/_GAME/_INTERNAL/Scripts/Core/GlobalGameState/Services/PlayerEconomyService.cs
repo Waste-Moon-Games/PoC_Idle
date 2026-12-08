@@ -183,6 +183,7 @@ namespace Core.GlobalGameState.Services
 
         public void AddCoinsByOtherIcnome(float amount) => CoinsWallet.Add(amount);
         public void AddGemsRewardByLevel(float amount) => GemsWallet.Add(amount);
+        public void AddGemsByOtherIncome(float amount) => GemsWallet.Add(amount);
 
         public void AddCoins()
         {

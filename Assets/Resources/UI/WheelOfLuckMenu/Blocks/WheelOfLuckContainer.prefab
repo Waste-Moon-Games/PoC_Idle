@@ -1204,7 +1204,7 @@ MonoBehaviour:
     IsWin: 1
     BaseXP: 10
     ReportAnalytics: 1
-  _rewardAmountLabel: {fileID: 0}
+  _rewardAmountLabel: {fileID: 2450215315902069013}
 --- !u!1 &2126237072739215591
 GameObject:
   m_ObjectHideFlags: 0
@@ -2066,7 +2066,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI.WheelOfLuckMenu.Views.WheelOfLuckContainerView
   _fogAnimation: {fileID: 3978444973677881698}
   _raysRectTransform: {fileID: 4130840491061455534}
-  _wheelView: {fileID: 0}
+  _wheelView: {fileID: 1226852510151044904}
+  _wheelSceneController: {fileID: 3937651913209772951}
   _raysAnimationConfig: {fileID: 11400000, guid: 9692921d0c4ed1b42b9e591b7e2c8733, type: 2}
 --- !u!1 &3689566005641770674
 GameObject:

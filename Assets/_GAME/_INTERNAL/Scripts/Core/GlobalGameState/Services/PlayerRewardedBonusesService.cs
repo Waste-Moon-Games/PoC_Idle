@@ -43,7 +43,7 @@ namespace Core.GlobalGameState.Services
         public void ActiveTemporaryBonus()
         {
             if (_temporaryBonusState)
-                return;
+                DeactivateTemporaryBonus();
 
             _temporaryBonusState = true;
             _temporaryBonusStateChangedSignal.OnNext(_temporaryBonusState);

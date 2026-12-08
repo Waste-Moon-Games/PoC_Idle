@@ -276,6 +276,8 @@ namespace Core.AdsSystem.Mobile
                 _isRewardedShowRequested = false;
                 rewardedAd.Show();
             }
+
+            Debug.Log($"[Ads Provider] Rewarded ad '{type} + {loadedAd.GetInfo().AdUnitId}' loaded.");
         }
 
         private void HandleInterstitialLoaded(AdType type, Interstitial loadedAd)

@@ -14,6 +14,7 @@ namespace UI.WheelOfLuckMenu.Views
         [SerializeField] private FogMovingAnimation _fogAnimation;
         [SerializeField] private RectTransform _raysRectTransform;
         [SerializeField] private WheelView _wheelView;
+        [SerializeField] private WheelSceneController _wheelSceneController;
 
         [Space(5), Header("Animation Configs")]
         [SerializeField] private RaysAnimationConfig _raysAnimationConfig;
@@ -21,6 +22,8 @@ namespace UI.WheelOfLuckMenu.Views
         private WheelOfLuckRaysAnimations _raysAnimations;
 
         private WheelOfLuckContainerViewModel _viewModel;
+
+        public WheelSceneController WheelSceneController => _wheelSceneController;
 
         public void BindViewModel(IViewModel viewModel) => _viewModel = viewModel as WheelOfLuckContainerViewModel;
 

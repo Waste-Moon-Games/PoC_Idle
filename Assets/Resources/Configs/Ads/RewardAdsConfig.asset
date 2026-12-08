@@ -35,11 +35,29 @@ MonoBehaviour:
     Amount: 20
     BonusDurationMinutes: 0
   <PlacementsDict>k__BackingField:
-  - key: 0
-    value: R-M-19758917-3
   - key: 3
-    value: R-M-19758917-1
-  - key: 1
-    value: R-M-19758917-2
+    value:
+      PlacementType: 1
+      Type: 3
+      PlacementId: R-M-19758917-5
   - key: 2
-    value: R-M-19758917-5
+    value:
+      PlacementType: 0
+      Type: 2
+      PlacementId: R-M-19758917-1
+  - key: 4
+    value:
+      PlacementType: 1
+      Type: 4
+      PlacementId: R-M-19758917-3
+  - key: 5
+    value:
+      PlacementType: 1
+      Type: 5
+      PlacementId: R-M-19758917-2
+  - key: 6
+    value:
+      PlacementType: 1
+      Type: 6
+      PlacementId: R-M-19758917-6
+  <InterstitialAdShowChance>k__BackingField: 50

@@ -67,6 +67,7 @@ namespace Core.GlobalGameState
         public OfflineIncomeReceiveService OfflineIncomeReceiveService => _offlineIncomeReceiveService;
         public ShopState ShopState => _shopState;
         public bool IsFirstLaunch => _playerData.IsFirstLaunch;
+        public bool IsDebug => _playerConfig.IsDebug;
 
         public PlayerState(
             SaveSystemContext saveSystemContext,
@@ -89,6 +90,10 @@ namespace Core.GlobalGameState
             _cyclicRewardsConfig = ResourceLoader.LoadOrThrow<CyclicRewardsConfig>("Configs/Player/CyclicRewardsConfig");
             _playerOfflineConfig = ResourceLoader.LoadOrThrow<PlayerOfflineConfig>("Configs/Player/PlayerOfflineConfig");
             _rewardedsAdsConfig = ResourceLoader.LoadOrThrow<RewardAdsConfig>("Configs/Ads/RewardAdsConfig");
+
+#if !UNITY_EDITOR
+            _playerConfig.SetDebugState(false);
+#endif
 
             var autoSaveToken = new CancellationTokenSource();
             _autoSaveService = new(_playerConfig.AutoSaveDelay, autoSaveToken);

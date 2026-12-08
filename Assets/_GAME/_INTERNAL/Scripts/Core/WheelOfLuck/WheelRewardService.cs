@@ -1,7 +1,8 @@
 using Core.Common.Data;
-using Core.GlobalGameState.Services;
+using Core.GlobalGameState;
 using Core.Services.Analytics;
 using UnityEngine;
+using static Core.WheelOfLuck.WheelReward;
 
 namespace Core.WheelOfLuck
 {
@@ -10,21 +11,21 @@ namespace Core.WheelOfLuck
         private readonly WheelState _state;
         private readonly WheelConfig _config;
         private readonly WheelPersistence _persistence;
-        private readonly PlayerEconomyService _playerEconomyService;
+        private readonly PlayerState _playerState;
 
         public WheelRewardService(
             WheelState state,
             WheelConfig config,
             WheelPersistence persistence,
-            PlayerEconomyService playerEconomyService)
+            PlayerState playerState)
         {
             _state = state;
             _config = config;
             _persistence = persistence;
-            _playerEconomyService = playerEconomyService;
+            _playerState = playerState;
         }
 
-        public GameResult Apply(WheelReward reward, int bonusMultiplier = 1)
+        public GameResult Apply(WheelReward reward)
         {
             if (reward == null)
                 return default;
@@ -34,11 +35,17 @@ namespace Core.WheelOfLuck
                 case WheelReward.RewardType.Coins:
                     return HandleGameResult(reward, reward.Amount);
 
+                case WheelReward.RewardType.Gems:
+                    return HandleGameResult(reward);
+                
+                case WheelReward.RewardType.Boost:
+                    return HandleGameResult(reward);
+
                 case WheelReward.RewardType.XP:
-                    return HandleGameResult(reward, 0f);
+                    return HandleGameResult(reward);
 
                 case WheelReward.RewardType.Nothing:
-                    return HandleGameResult(reward, 0f);
+                    return HandleGameResult(reward);
 
                 default:
                     Debug.LogError($"[Wheel] Unsupported reward type: {reward.Type}");
@@ -46,9 +53,34 @@ namespace Core.WheelOfLuck
             }
         }
 
+        private void ApplyRewardToPlayerByType(RewardType type, float amount, float baseXP)
+        {
+            switch (type)
+            {
+                case RewardType.Coins:
+                    _playerState.EconomyService.AddCoinsByOtherIcnome(amount);
+                    _playerState.BonusesService.AddExperienceByOtherAction(baseXP);
+                    break;
+                
+                case RewardType.Gems:
+                    _playerState.EconomyService.AddGemsByOtherIncome(amount);
+                    _playerState.BonusesService.AddExperienceByOtherAction(baseXP);
+                    break;
+                
+                case RewardType.Boost:
+                    _playerState.PlayerRewardedBonusesService.ActiveTemporaryBonus();
+                    _playerState.BonusesService.AddExperienceByOtherAction(baseXP);
+                    break;
+
+                case RewardType.XP:
+                    _playerState.BonusesService.AddExperienceByOtherAction(amount + baseXP);
+                    break;
+            }
+        }
+
         private GameResult HandleGameResult(
             WheelReward reward,
-            float rewardCoins,
+            float rewardCoins = 0f,
             bool? overrideIsWin = null)
         {
             if (string.IsNullOrWhiteSpace(_config.GameId))
@@ -63,8 +95,7 @@ namespace Core.WheelOfLuck
                 isWin: isWin,
                 rewardCoins: rewardCoins);
 
-            if(result.RewardCoins > 0f)
-                _playerEconomyService.AddCoinsByOtherIcnome(result.RewardCoins);
+            ApplyRewardToPlayerByType(reward.Type, reward.Amount, reward.BaseXP);
 
             if (reward.ReportAnalytics)
             {

@@ -65,7 +65,8 @@ namespace Core.Entry.Local.WheelOfLuck
             CreateNavigationBlock(navigationButtonsModel);
             CreateEconomyPlayerBlock(playerState.EconomyService);
 
-            _sceneController.Enter(playerState.EconomyService, adsSystemContext);
+            _sceneController.Enter(playerState, adsSystemContext);
+            _sceneController.Initialize();
         }
 
         private void CreateEconomyPlayerBlock(PlayerEconomyService economyService)
@@ -106,14 +107,13 @@ namespace Core.Entry.Local.WheelOfLuck
             WheelOfLuckContainerViewModel viewModel = new();
             viewModel.BindModel(model);
 
-            string sceneControllerPath = _resourceConfig.GetPathByKeyWord(WheelOfLuckResourcePathKeys.WheelOfLuckSceneControllerKey);
-            _sceneController = _loader.LoadMonoEntity<WheelSceneController>(sceneControllerPath);
-
             string viewPath = _resourceConfig.GetPathByKeyWord(WheelOfLuckResourcePathKeys.WheelOfLuckViewContainerKey);
             WheelOfLuckContainerView view = _loader.LoadViewEntity<WheelOfLuckContainerView>(viewPath);
+            _sceneController = view.WheelSceneController;
 
             _uiRoot.AttachView(view.gameObject);
             view.Enter();
+            _containerView = view;
         }
     }
 }
