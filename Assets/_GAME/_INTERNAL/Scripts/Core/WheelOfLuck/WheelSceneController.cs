@@ -60,14 +60,21 @@ namespace Core.WheelOfLuck
             if(playerState.IsDebug)
                 _persistence.Reset(_state, _config);
 
-            float coinsRewardAmount = playerState.EconomyService.CoinsWallet.Amount + (playerState.EconomyService.CoinsWallet.Amount * UnityEngine.Random.Range(0.2f, 0.9f));
-            float gemsRewardAmount = playerState.EconomyService.GemsWallet.Amount + (playerState.EconomyService.GemsWallet.Amount * UnityEngine.Random.Range(0.2f, 0.9f));
-            float expRewardAmount = playerState.BonusesService.CurrentExp + (playerState.BonusesService.ExpToLevelUp * UnityEngine.Random.Range(0.2f, 0.9f));
+            float coinsRewardAmount = 
+                playerState.EconomyService.CoinsWallet.Amount + 
+                (playerState.EconomyService.CoinsWallet.Amount * UnityEngine.Random.Range(_config.MinIncreaseRate, _config.MaxIncreaseRate));
+            float gemsRewardAmount = 
+                playerState.EconomyService.GemsWallet.Amount + 
+                (playerState.EconomyService.GemsWallet.Amount * UnityEngine.Random.Range(_config.MinIncreaseRate, _config.MaxIncreaseRate));
+            float expRewardAmount = 
+                playerState.BonusesService.CurrentExp + 
+                (playerState.BonusesService.ExpToLevelUp * UnityEngine.Random.Range(_config.MinIncreaseRate, _config.MaxIncreaseRate));
 
             if(coinsRewardAmount <= 0)
                 coinsRewardAmount = UnityEngine.Random.Range(1500, 10000);
 
             _view.Enter(coinsRewardAmount, gemsRewardAmount, expRewardAmount);
+            _view.ApplyIncreaseRatesToRewards(_config.MinIncreaseRate, _config.MaxIncreaseRate);
 
             TryAutoGrantFreeSpin();
             RefreshView();
@@ -356,6 +363,7 @@ namespace Core.WheelOfLuck
 
             _view.SetSpinInteractable(canSpin);
             _view.SetPulse(canSpin);
+            _view.RefreshRewardsVisual();
         }
 
         private void StartCooldownUpdater()

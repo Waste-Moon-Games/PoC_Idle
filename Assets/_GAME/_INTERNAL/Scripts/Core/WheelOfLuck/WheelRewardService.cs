@@ -78,6 +78,8 @@ namespace Core.WheelOfLuck
             }
         }
 
+        private float RecalculateRewardAmountAfterApplied(float baseAmount, float increaseRate) => baseAmount + (baseAmount * increaseRate);
+
         private GameResult HandleGameResult(
             WheelReward reward,
             float rewardCoins = 0f,
@@ -96,6 +98,7 @@ namespace Core.WheelOfLuck
                 rewardCoins: rewardCoins);
 
             ApplyRewardToPlayerByType(reward.Type, reward.Amount, reward.BaseXP);
+            reward.Amount = RecalculateRewardAmountAfterApplied(reward.Amount, Random.Range(reward.MinIncreaseRate, reward.MaxIncreaseRate));
 
             if (reward.ReportAnalytics)
             {

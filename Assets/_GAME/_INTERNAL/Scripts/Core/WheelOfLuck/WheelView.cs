@@ -46,6 +46,15 @@ namespace Core.WheelOfLuck
             _watchAdButton = watchAdButton;
         }
 
+        public void ApplyIncreaseRatesToRewards(float minRate, float maxRate)
+        {
+            foreach(var reward in _rewardViews)
+            {
+                reward.Reward.MinIncreaseRate = minRate;
+                reward.Reward.MaxIncreaseRate = maxRate;
+            }
+        }
+
         public void Enter(float coinsRewardAmount, float gemsRewardAmount, float expRewardAmount)
         {
             if (_startSpinButton != null)
@@ -128,6 +137,12 @@ namespace Core.WheelOfLuck
 
             if(useSwitch)
                 AnimateButtonSwitch(ref _switchWatchAdButtonTween, _watchAdButton, interactable);
+        }
+
+        public void RefreshRewardsVisual()
+        {
+            foreach(var reward in _rewardViews)
+                reward.Initialize();
         }
 
         private void AnimateButtonSwitch(ref Tween switchTween, ActionButton button, bool shouldBeVisible)

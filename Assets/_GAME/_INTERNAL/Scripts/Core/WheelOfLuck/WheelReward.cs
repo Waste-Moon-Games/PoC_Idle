@@ -32,6 +32,12 @@ namespace Core.WheelOfLuck
         [Min(0)]
         public int BaseXP;
 
+        [Tooltip("Базовые множители для пересчёта награды после получения")]
+        [Range(0f, 1f)]
+        public float MinIncreaseRate;
+        [Range(0f, 1f)]
+        public float MaxIncreaseRate;
+
         [Tooltip("Отправлять ли win/loss analytics для этой награды.")]
         public bool ReportAnalytics = true;
 

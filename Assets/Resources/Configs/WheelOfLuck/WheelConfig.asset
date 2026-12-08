@@ -22,3 +22,5 @@ MonoBehaviour:
   _cooldownHours: 12
   _requiresEnergy: 0
   _energyCost: 0
+  _minIncreaseRate: 0.2
+  _maxIncreaseRate: 0.9

@@ -32,6 +32,10 @@ namespace Core.WheelOfLuck
         [SerializeField] private bool _requiresEnergy;
         [SerializeField, Min(0)] private int _energyCost;
 
+        [Header("Increase Reward Rates")]
+        [SerializeField, Range(0f, 1f)] private float _minIncreaseRate;
+        [SerializeField, Range(0f, 1f)] private float _maxIncreaseRate;
+
         public string StateId => string.IsNullOrWhiteSpace(_stateId) ? name : _stateId;
         public string GameId => _gameId;
         public float SpinDuration => _spinDuration;
@@ -42,6 +46,8 @@ namespace Core.WheelOfLuck
         public TimeSpan Cooldown => TimeSpan.FromHours(_cooldownHours);
         public bool RequiresEnergy => _requiresEnergy;
         public int EnergyCost => _energyCost;
+        public float MinIncreaseRate => _minIncreaseRate;
+        public float MaxIncreaseRate => _maxIncreaseRate;
 
         private void OnValidate()
         {

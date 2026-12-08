@@ -1,7 +1,9 @@
 ﻿using Core.AudioSystemCommon;
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Utils.Localization;
 
 namespace UI.Common.Components
 {
@@ -12,6 +14,10 @@ namespace UI.Common.Components
         [Header("Rect Transforms")]
         [SerializeField] private RectTransform _glowRectTransform;
         [SerializeField] private RectTransform _objectRectTransform;
+
+        [Space(5), Header("Text Label")]
+        [SerializeField] private TextMeshProUGUI _buttonLabel;
+        [SerializeField] private LocalizedText _localizedText;
 
         [Space(5), Header("Animations")]
         [SerializeField] private ButtonAnimations _animations;
@@ -46,6 +52,9 @@ namespace UI.Common.Components
             }
 
             _animations.Initialization(_objectRectTransform, _glowRectTransform);
+
+            if(_buttonLabel != null)
+                _buttonLabel.text = _localizedText.Get(Application.systemLanguage);
         }
 
         private void OnDestroy()
